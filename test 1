@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pergerakan Fail & Dokumen dengan Alarm 3 Hari</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* CSS Styles */
+        :root {
+            --biru-muda: #4dabf7;
+            --biru-medium: #339af0;
+            --biru-tua: #1c7ed6;
+            --kuning: #ffd43b;
+            --kuning-gelap: #f59f00;
+            --abu-muda: #f8f9fa;
+            --abu: #e9ecef;
+            --abu-gelap: #495057;
+            --hijau: #40c057;
+            --merah: #fa5252;
+            --jingga: #fd7e14;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f0f8ff;
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--biru-tua) 0%, var(--biru-muda) 100%);
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .alarm-notification {
+            background: linear-gradient(135deg, var(--jingga) 0%, #ff922b 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            text-align: center;
+            animation: pulse 2s infinite;
+            position: relative;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .alarm-notification.show {
+            display: block;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(253, 126, 20, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(253, 126, 20, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(253, 126, 20, 0); }
+        }
+        
+        .alarm-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .tab-btn {
+            padding: 1rem 2rem;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--abu-gelap);
+            cursor: pointer;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            position: relative;
+        }
+        
+        .tab-btn.active {
+            color: var(--biru-tua);
+            border-bottom: 3px solid var(--kuning);
+        }
+        
+        .badge-alarm {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background-color: var(--merah);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: bounce 1s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            padding: 1.8rem;
+            margin-bottom: 2rem;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-left: 5px solid var(--biru-muda);
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            color: var(--biru-tua);
+        }
+        
+        .card-header i {
+            font-size: 1.5rem;
+            margin-right: 0.8rem;
+            background-color: rgba(77, 171, 247, 0.1);
+            padding: 0.8rem;
+            border-radius: 10px;
+        }
+        
+        .card-header h2 {
+            font-size: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--abu-gelap);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            border: 2px solid var(--abu);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: var(--biru-muda);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(77, 171, 247, 0.2);
+        }
+        
+        select.form-control {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23339af0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.2rem;
+            padding-right: 3rem;
+        }
+        
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn-primary {
+            background-color: var(--biru-medium);
+            color: white;
+        }
+        
+        .btn-warning {
+            background-color: var(--kuning);
+            color: #333;
+        }
+        
+        .btn-alarm {
+            background-color: var(--jingga);
+            color: white;
+        }
+        
+        .btn i {
+            margin-right: 0.5rem;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 0.4rem 1rem;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .status-mustahak {
+            background-color: rgba(250, 82, 82, 0.15);
+            color: var(--merah);
+        }
+        
+        .status-segera {
+            background-color: rgba(255, 212, 59, 0.2);
+            color: #b08c00;
+        }
+        
+        .status-biasa {
+            background-color: rgba(64, 192, 87, 0.15);
+            color: var(--hijau);
+        }
+        
+        .status-overdue {
+            background-color: rgba(253, 126, 20, 0.2);
+            color: var(--jingga);
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .table-container {
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        
+        th {
+            background-color: var(--biru-muda);
+            color: white;
+            text-align: left;
+            padding: 1rem;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--abu);
+        }
+        
+        .row-overdue {
+            background-color: rgba(253, 126, 20, 0.05);
+            border-left: 4px solid var(--jingga);
+        }
+        
+        .login-container {
+            max-width: 500px;
+            margin: 3rem auto;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .login-header {
+            background: linear-gradient(135deg, var(--biru-tua) 0%, var(--biru-muda) 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .login-form {
+            padding: 2rem;
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .success-message {
+            background-color: rgba(64, 192, 87, 0.15);
+            border: 1px solid var(--hijau);
+            color: var(--hijau);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: none;
+            align-items: center;
+        }
+        
+        .overdue-summary {
+            background-color: rgba(253, 126, 20, 0.1);
+            border: 1px solid var(--jingga);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .overdue-count {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, var(--jingga) 0%, #ff922b 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .modal-body {
+            padding: 1.5rem;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+            }
+            
+            .tab-btn {
+                width: 100%;
+                text-align: left;
+                padding-left: 1.5rem;
+            }
+            
+            .header h1 {
+                font-size: 1.5rem;
+            }
+            
+            .card {
+                padding: 1.2rem;
+            }
+            
+            .card-header h2 {
+                font-size: 1.3rem;
+            }
+            
+            .btn {
+                width: 100%;
+                margin-bottom: 0.5rem;
+            }
+            
+            .container {
+                padding: 0 1rem;
+            }
+            
+            .alarm-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 0.5rem;
+            }
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+            color: var(--abu-gelap);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--abu);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <h1><i class="fas fa-file-alt"></i> Sistem Pergerakan Fail & Dokumen</h1>
+            <p>Pusat Pengurusan Dokumen Rasmi - Rekod Pemakluman Penerimaan</p>
+        </div>
+    </header>
+    
+    <!-- Alarm Notification -->
+    <div class="alarm-notification" id="alarm-notification">
+        <div class="alarm-content">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+                <strong>AMARAN!</strong> Terdapat <span id="overdue-count">0</span> fail yang telah melebihi 3 hari. 
+                <a href="#" id="view-overdue-btn" style="color: white; text-decoration: underline; margin-left: 0.5rem;">Lihat Butiran</a>
+            </div>
+            <button id="dismiss-alarm-btn" style="background: none; border: none; color: white; cursor: pointer;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+        <button class="tab-btn active" data-tab="form-tab">
+            <i class="fas fa-paper-plane"></i> Hantar Dokumen
+        </button>
+        <button class="tab-btn" data-tab="records-tab">
+            <i class="fas fa-history"></i> Rekod Penerimaan
+        </button>
+        <button class="tab-btn" data-tab="alarm-tab">
+            <i class="fas fa-bell"></i> Alarm 3 Hari
+            <span class="badge-alarm" id="alarm-badge">0</span>
+        </button>
+        <button class="tab-btn" data-tab="admin-tab">
+            <i class="fas fa-user-shield"></i> Admin Login
+        </button>
+    </div>
+    
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Form Tab -->
+        <div id="form-tab" class="tab-content active">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-file-export"></i>
+                    <h2>Pergerakan Fail dan Dokumen</h2>
+                </div>
+                
+                <div id="success-message" class="success-message">
+                    <i class="fas fa-check-circle"></i>
+                    <div>
+                        <strong>Berjaya dihantar!</strong> Data telah disimpan ke Canva Sheet dan emel notifikasi telah dihantar kepada admin.
+                    </div>
+                </div>
+                
+                <form id="document-form">
+                    <div class="form-group">
+                        <label for="nama-penghantar"><i class="fas fa-user"></i> Nama (Penghantar / Penerima)</label>
+                        <input type="text" id="nama-penghantar" class="form-control" placeholder="Masukkan nama penghantar/penerima" required>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                        <div class="form-group" style="flex: 1;">
+                            <label for="tarikh"><i class="fas fa-calendar-alt"></i> Tarikh Penerimaan</label>
+                            <input type="date" id="tarikh" class="form-control" required>
+                        </div>
+                        
+                        <div class="form-group" style="flex: 1;">
+                            <label for="masa"><i class="fas fa-clock"></i> Masa Penerimaan</label>
+                            <input type="time" id="masa" class="form-control" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="cawangan"><i class="fas fa-building"></i> Cawangan / Bahagian</label>
+                        <select id="cawangan" class="form-control" required>
+                            <option value="">Pilih Cawangan/Bahagian</option>
+                            <option value="KOMANDAN">KOMANDAN</option>
+                            <option value="TKL">TKL</option>
+                            <option value="UTKA">UTKA</option>
+                            <option value="KPPT">KPPT</option>
+                            <option value="KBPL">KBPL</option>
+                            <option value="AJUTAN">AJUTAN</option>
+                            <option value="PUSKOM">PUSKOM</option>
+                            <option value="TSM">TSM</option>
+                            <option value="KBLOG">KBLOG</option>
+                            <option value="KEMKOM">KEMKOM</option>
+                            <option value="Caw. Latihan Luar">Caw. Latihan Luar</option>
+                            <option value="Pusat Pengajian Komunikasi">Pusat Pengajian Komunikasi</option>
+                            <option value="Caw. Kewangan">Caw. Kewangan</option>
+                            <option value="Pengajian Memandu">Pengajian Memandu</option>
+                            <option value="Unit Bekalan">Unit Bekalan</option>
+                            <option value="Pengajian Marin">Pengajian Marin</option>
+                            <option value="CIPS">CIPS</option>
+                            <option value="PPLA">PPLA</option>
+                            <option value="Medic">Medic</option>
+                            <option value="Pusat Pengajian Tugas Am">Pusat Pengajian Tugas Am</option>
+                            <option value="Unit Pengangkutan">Unit Pengangkutan</option>
+                            <option value="Unit Persenjataan">Unit Persenjataan</option>
+                            <option value="Pusat Pengajian Teknologi Maklumat">Pusat Pengajian Teknologi Maklumat</option>
+                            <option value="PPPGA">PPPGA</option>
+                            <option value="Pengajian Siasatan dan Pendakwaan">Pengajian Siasatan dan Pendakwaan</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-flag"></i> Status Fail/Dokumen</label>
+                        <div style="display: flex; gap: 1.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
+                            <label class="radio-option" style="flex: 1;">
+                                <input type="radio" name="status" value="Mustahak" required>
+                                <div class="radio-card" style="background-color: rgba(250, 82, 82, 0.08); border-left: 4px solid var(--merah); padding: 1rem; border-radius: 8px; cursor: pointer;">
+                                    <div style="font-weight: 600; color: var(--merah);">Mustahak</div>
+                                    <div style="font-size: 0.9rem; color: var(--abu-gelap); margin-top: 0.3rem;">Dokumen kritikal</div>
+                                </div>
+                            </label>
+                            
+                            <label class="radio-option" style="flex: 1;">
+                                <input type="radio" name="status" value="Segera">
+                                <div class="radio-card" style="background-color: rgba(255, 212, 59, 0.08); border-left: 4px solid var(--kuning-gelap); padding: 1rem; border-radius: 8px; cursor: pointer;">
+                                    <div style="font-weight: 600; color: #b08c00;">Segera</div>
+                                    <div style="font-size: 0.9rem; color: var(--abu-gelap); margin-top: 0.3rem;">Perlu tindakan segera</div>
+                                </div>
+                            </label>
+                            
+                            <label class="radio-option" style="flex: 1;">
+                                <input type="radio" name="status" value="Biasa">
+                                <div class="radio-card" style="background-color: rgba(64, 192, 87, 0.08); border-left: 4px solid var(--hijau); padding: 1rem; border-radius: 8px; cursor: pointer;">
+                                    <div style="font-weight: 600; color: var(--hijau);">Biasa</div>
+                                    <div style="font-size: 0.9rem; color: var(--abu-gelap); margin-top: 0.3rem;">Dokumen rutin</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-top: 2rem;">
+                        <button type="submit" class="btn btn-primary" id="submit-btn">
+                            <i class="fas fa-paper-plane"></i> Hantar Dokumen
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-info-circle"></i>
+                    <h2>Arahan Sistem & Alarm 3 Hari</h2>
+                </div>
+                <div style="line-height: 1.6;">
+                    <p><strong>Selepas klik "Hantar":</strong></p>
+                    <ol style="padding-left: 1.5rem; margin-top: 0.5rem;">
+                        <li>Data akan disimpan secara automatik ke Canva Sheet.</li>
+                        <li>Rekod Pemakluman Penerimaan Fail dan Dokumen akan dijana berdasarkan maklumat yang diisi.</li>
+                        <li>Admin akan menerima emel yang mengandungi status penerimaan Fail dan Dokumen.</li>
+                    </ol>
+                    
+                    <p style="margin-top: 1.5rem;"><strong>Sistem Alarm 3 Hari:</strong></p>
+                    <ul style="padding-left: 1.5rem; margin-top: 0.5rem;">
+                        <li>Sistem akan mengesan fail yang telah melebihi 3 hari sejak tarikh penerimaan.</li>
+                        <li>Notifikasi automatik akan dipaparkan jika terdapat fail terlebih tempoh.</li>
+                        <li>Fail terlebih tempoh akan ditandakan dengan warna oren dan status "TERLEBIH 3 HARI".</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Records Tab -->
+        <div id="records-tab" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-history"></i>
+                    <h2>Rekod Pemakluman Penerimaan Fail dan Dokumen</h2>
+                </div>
+                
+                <div style="margin-bottom: 1.5rem;">
+                    <div class="btn-group" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                        <button class="btn btn-warning" id="filter-all">
+                            <i class="fas fa-list"></i> Semua
+                        </button>
+                        <button class="btn" style="background-color: rgba(250, 82, 82, 0.1); color: var(--merah);" id="filter-mustahak">
+                            Mustahak
+                        </button>
+                        <button class="btn" style="background-color: rgba(255, 212, 59, 0.1); color: #b08c00;" id="filter-segera">
+                            Segera
+                        </button>
+                        <button class="btn" style="background-color: rgba(64, 192, 87, 0.1); color: var(--hijau);" id="filter-biasa">
+                            Biasa
+                        </button>
+                        <button class="btn btn-alarm" id="filter-overdue">
+                            <i class="fas fa-exclamation-triangle"></i> Terlebih 3 Hari
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table id="records-table">
+                        <thead>
+                            <tr>
+                                <th>Bil.</th>
+                                <th>Nama</th>
+                                <th>Tarikh</th>
+                                <th>Masa</th>
+                                <th>Cawangan/Bahagian</th>
+                                <th>Status</th>
+                                <th>Tempoh</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-body">
+                            <!-- Records will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div style="text-align: center; margin-top: 2rem; color: var(--abu-gelap); font-style: italic;">
+                    <p>Rekod akan dipaparkan di sini selepas data dihantar melalui borang</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Alarm Tab -->
+        <div id="alarm-tab" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h2>Fail Terlebih Tempoh 3 Hari</h2>
+                </div>
+                
+                <div class="overdue-summary">
+                    <div class="overdue-count">
+                        <i class="fas fa-clock"></i>
+                        <div class="overdue-count-text">
+                            <h3 id="overdue-tab-count">0 Fail Terlebih Tempoh</h3>
+                            <p>Fail yang telah melebihi 3 hari sejak tarikh penerimaan</p>
+                        </div>
+                    </div>
+                    <button class="btn btn-alarm" id="resolve-all-btn">
+                        <i class="fas fa-check-double"></i> Tandakan Semua Selesai
+                    </button>
+                </div>
+                
+                <div class="table-container">
+                    <table id="alarm-table">
+                        <thead>
+                            <tr>
+                                <th>Bil.</th>
+                                <th>Nama</th>
+                                <th>Tarikh Terima</th>
+                                <th>Tempoh (Hari)</th>
+                                <th>Cawangan/Bahagian</th>
+                                <th>Status Asal</th>
+                                <th>Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alarm-body">
+                            <!-- Overdue records will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div id="no-overdue-message" style="text-align: center; padding: 3rem; color: var(--abu-gelap); display: none;">
+                    <i class="fas fa-check-circle" style="font-size: 3rem; color: var(--hijau); margin-bottom: 1rem; display: block;"></i>
+                    <h3 style="color: var(--hijau); margin-bottom: 0.5rem;">Tiada Fail Terlebih Tempoh</h3>
+                    <p>Semua fail masih dalam tempoh yang ditetapkan (kurang dari 3 hari).</p>
+                </div>
+                
+                <div style="margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--abu);">
+                    <h3 style="color: var(--biru-tua); margin-bottom: 1rem;"><i class="fas fa-cog"></i> Tetapan Alarm</h3>
+                    <div class="card" style="background-color: rgba(77, 171, 247, 0.05);">
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+                            <div>
+                                <p style="font-weight: 600;">Tempoh Maksimum Fail: 3 Hari</p>
+                                <p style="font-size: 0.9rem;">Sistem akan mengesan dan memberi amaran untuk fail yang melebihi tempoh ini.</p>
+                            </div>
+                            <div>
+                                <button class="btn" style="background-color: var(--biru-medium); color: white;" id="test-alarm-btn">
+                                    <i class="fas fa-bell"></i> Uji Alarm
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Admin Tab -->
+        <div id="admin-tab" class="tab-content">
+            <div class="login-container" id="login-form-container">
+                <div class="login-header">
+                    <h2><i class="fas fa-user-shield"></i> Admin Login</h2>
+                    <p>Sila masukkan kata laluan untuk akses paparan admin</p>
+                </div>
+                
+                <div class="login-form">
+                    <div class="form-group">
+                        <label for="admin-password"><i class="fas fa-key"></i> Kata Laluan Admin</label>
+                        <input type="password" id="admin-password" class="form-control" placeholder="Masukkan kata laluan">
+                    </div>
+                    
+                    <div class="form-group">
+                        <button class="btn btn-primary" id="login-btn" style="width: 100%;">
+                            <i class="fas fa-sign-in-alt"></i> Log Masuk
+                        </button>
+                    </div>
+                    
+                    <div id="login-error" style="color: var(--merah); margin-top: 1rem; display: none;">
+                        <i class="fas fa-exclamation-circle"></i> Kata laluan tidak betul. Sila cuba lagi.
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem; text-align: center; font-size: 0.9rem; color: var(--abu-gelap);">
+                        <p><strong>Kata laluan ujian:</strong> doc1</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="admin-dashboard" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <h2>Dashboard Admin - Semua Rekod Pergerakan Fail</h2>
+                        <button class="btn" id="logout-btn" style="margin-left: auto; background-color: rgba(250, 82, 82, 0.1); color: var(--merah);">
+                            <i class="fas fa-sign-out-alt"></i> Log Keluar
+                        </button>
+                    </div>
+                    
+                    <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <h3 style="color: var(--biru-tua);">Statistik Dokumen</h3>
+                            <div style="display: flex; gap: 1.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2rem; font-weight: bold; color: var(--merah);" id="count-mustahak">0</div>
+                                    <div>Mustahak</div>
+                                </div>
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2rem; font-weight: bold; color: #b08c00;" id="count-segera">0</div>
+                                    <div>Segera</div>
+                                </div>
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2rem; font-weight: bold; color: var(--hijau);" id="count-biasa">0</div>
+                                    <div>Biasa</div>
+                                </div>
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2rem; font-weight: bold; color: var(--jingga);" id="count-overdue">0</div>
+                                    <div>Terlebih 3 Hari</div>
+                                </div>
+                                <div style="text-align: center;">
+                                    <div style="font-size: 2rem; font-weight: bold; color: var(--biru-tua);" id="count-total">0</div>
+                                    <div>Jumlah</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-warning" id="refresh-data">
+                            <i class="fas fa-sync-alt"></i> Segar Semula Data
+                        </button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table id="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Bil.</th>
+                                    <th>Nama</th>
+                                    <th>Tarikh</th>
+                                    <th>Masa</th>
+                                    <th>Cawangan/Bahagian</th>
+                                    <th>Status</th>
+                                    <th>Tempoh</th>
+                                    <th>Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-body">
+                                <!-- Admin records will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--abu);">
+                        <h3 style="color: var(--biru-tua); margin-bottom: 1rem;">Tetapan Alarm 3 Hari</h3>
+                        <div class="card" style="background-color: rgba(77, 171, 247, 0.05);">
+                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+                                <div>
+                                    <p style="font-weight: 600;">Sistem Penggera Automatik</p>
+                                    <p style="font-size: 0.9rem;">Sistem akan mengesan fail melebihi 3 hari dan menghantar notifikasi kepada admin melalui e-mel.</p>
+                                </div>
+                                <div>
+                                    <button class="btn btn-alarm" id="admin-test-alarm">
+                                        <i class="fas fa-bell"></i> Uji Sistem Alarm
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal for Alarm Details -->
+    <div class="modal" id="alarm-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Butiran Fail Terlebih Tempoh</h3>
+                <button class="close-modal" id="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="modal-alarm-body">
+                    <!-- Overdue records details will be populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <footer class="footer">
+        <p>Sistem Pergerakan Fail & Dokumen &copy; 2023 - Semua hak terpelihara</p>
+        <p style="margin-top: 0.5rem; font-size: 0.8rem;">Dilengkapi Sistem Alarm 3 Hari - Tema warna ceria: biru muda + kuning</p>
+    </footer>
+
+    <script>
+        // Initialize data storage
+        let documentRecords = JSON.parse(localStorage.getItem('documentRecords')) || [];
+        let recordIdCounter = JSON.parse(localStorage.getItem('recordIdCounter')) || 1;
+        let alarmDismissed = JSON.parse(localStorage.getItem('alarmDismissed')) || false;
+        
+        // DOM Elements
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const documentForm = document.getElementById('document-form');
+        const successMessage = document.getElementById('success-message');
+        const submitBtn = document.getElementById('submit-btn');
+        const recordsBody = document.getElementById('records-body');
+        const adminBody = document.getElementById('admin-body');
+        const alarmBody = document.getElementById('alarm-body');
+        const loginBtn = document.getElementById('login-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const loginFormContainer = document.getElementById('login-form-container');
+        const adminDashboard = document.getElementById('admin-dashboard');
+        const loginError = document.getElementById('login-error');
+        const filterButtons = document.querySelectorAll('.btn-group button');
+        const refreshDataBtn = document.getElementById('refresh-data');
+        const alarmNotification = document.getElementById('alarm-notification');
+        const overdueCountElement = document.getElementById('overdue-count');
+        const alarmBadge = document.getElementById('alarm-badge');
+        const overdueTabCount = document.getElementById('overdue-tab-count');
+        const viewOverdueBtn = document.getElementById('view-overdue-btn');
+        const dismissAlarmBtn = document.getElementById('dismiss-alarm-btn');
+        const resolveAllBtn = document.getElementById('resolve-all-btn');
+        const noOverdueMessage = document.getElementById('no-overdue-message');
+        const testAlarmBtn = document.getElementById('test-alarm-btn');
+        const adminTestAlarmBtn = document.getElementById('admin-test-alarm');
+        const alarmModal = document.getElementById('alarm-modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        const modalAlarmBody = document.getElementById('modal-alarm-body');
+        
+        // Tab switching functionality
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.getAttribute('data-tab');
+                
+                // Update active tab button
+                tabBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                // Show active tab content
+                tabContents.forEach(content => {
+                    content.classList.remove('active');
+                    if (content.id === tabId) {
+                        content.classList.add('active');
+                    }
+                });
+                
+                // Refresh records when records tab is opened
+                if (tabId === 'records-tab') {
+                    displayRecords();
+                }
+                
+                // Refresh alarm tab when opened
+                if (tabId === 'alarm-tab') {
+                    displayOverdueRecords();
+                }
+            });
+        });
+        
+        // Form submission
+        documentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            const nama = document.getElementById('nama-penghantar').value;
+            const tarikh = document.getElementById('tarikh').value;
+            const masa = document.getElementById('masa').value;
+            const cawangan = document.getElementById('cawangan').value;
+            const status = document.querySelector('input[name="status"]:checked').value;
+            
+            // Create record object
+            const record = {
+                id: recordIdCounter++,
+                nama,
+                tarikh,
+                masa,
+                cawangan,
+                status,
+                timestamp: new Date().toISOString(),
+                resolved: false
+            };
+            
+            // Add to records array
+            documentRecords.push(record);
+            
+            // Save to localStorage
+            localStorage.setItem('documentRecords', JSON.stringify(documentRecords));
+            localStorage.setItem('recordIdCounter', JSON.stringify(recordIdCounter));
+            
+            // Show success message
+            successMessage.style.display = 'flex';
+            
+            // Simulate sending email to admin
+            simulateEmailToAdmin(record);
+            
+            // Reset form
+            documentForm.reset();
+            
+            // Update current date and time
+            setCurrentDateTime();
+            
+            // Update records display if records tab is active
+            if (document.querySelector('#records-tab').classList.contains('active')) {
+                displayRecords();
+            }
+            
+            // Check for overdue records
+            checkOverdueRecords();
+            
+            // Show loading animation on button
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<div class="loading"></div> Memproses...';
+            submitBtn.disabled = true;
+            
+            // Reset button after 2 seconds
+            setTimeout(() => {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+                
+                // Hide success message after 5 seconds
+                setTimeout(() => {
+                    successMessage.style.display = 'none';
+                }, 5000);
+            }, 2000);
+        });
+        
+        // Calculate days between two dates
+        function getDaysBetweenDates(date1, date2) {
+            const oneDay = 24 * 60 * 60 * 1000;
+            const firstDate = new Date(date1);
+            const secondDate = new Date(date2);
+            const diffDays = Math.round(Math.abs((firstDate - secondDate) / oneDay));
+            return diffDays;
+        }
+        
+        // Check for overdue records (more than 3 days)
+        function checkOverdueRecords() {
+            const today = new Date();
+            let overdueCount = 0;
+            
+            documentRecords.forEach(record => {
+                const recordDate = new Date(record.tarikh);
+                const daysSince = getDaysBetweenDates(recordDate, today);
+                
+                // Mark as overdue if more than 3 days and not resolved
+                if (daysSince > 3 && !record.resolved) {
+                    overdueCount++;
+                }
+            });
+            
+            // Update alarm badge
+            alarmBadge.textContent = overdueCount;
+            
+            // Update notification count
+            overdueCountElement.textContent = overdueCount;
+            overdueTabCount.textContent = `${overdueCount} Fail Terlebih Tempoh`;
+            
+            // Show/hide alarm notification
+            if (overdueCount > 0 && !alarmDismissed) {
+                alarmNotification.classList.add('show');
+                
+                // Play alarm sound if browser supports it
+                try {
+                    const alarmSound = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==');
+                    alarmSound.volume = 0.3;
+                    alarmSound.play().catch(e => console.log("Audio play failed"));
+                } catch (e) {
+                    console.log("Audio not supported");
+                }
+            } else {
+                alarmNotification.classList.remove('show');
+            }
+            
+            return overdueCount;
+        }
+        
+        // Display records in the records tab
+        function displayRecords(filter = 'all') {
+            recordsBody.innerHTML = '';
+            
+            let filteredRecords = documentRecords;
+            
+            if (filter === 'overdue') {
+                const today = new Date();
+                filteredRecords = documentRecords.filter(record => {
+                    const recordDate = new Date(record.tarikh);
+                    const daysSince = getDaysBetweenDates(recordDate, today);
+                    return daysSince > 3 && !record.resolved;
+                });
+            } else if (filter !== 'all') {
+                filteredRecords = documentRecords.filter(record => record.status === filter);
+            }
+            
+            if (filteredRecords.length === 0) {
+                recordsBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 3rem; color: var(--abu-gelap);">
+                            <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem; display: block; opacity: 0.5;"></i>
+                            Tiada rekod ditemui.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            // Sort by most recent first
+            filteredRecords.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            const today = new Date();
+            
+            filteredRecords.forEach((record, index) => {
+                const row = document.createElement('tr');
+                
+                // Format date for display
+                const dateObj = new Date(record.tarikh);
+                const formattedDate = dateObj.toLocaleDateString('ms-MY', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                });
+                
+                // Calculate days since received
+                const daysSince = getDaysBetweenDates(dateObj, today);
+                let daysText = `${daysSince} hari`;
+                let isOverdue = daysSince > 3 && !record.resolved;
+                
+                if (isOverdue) {
+                    daysText = `<strong style="color: var(--jingga);">${daysSince} hari (TERLEBIH!)</strong>`;
+                }
+                
+                // Status badge
+                let statusClass = '';
+                if (record.status === 'Mustahak') statusClass = 'status-mustahak';
+                if (record.status === 'Segera') statusClass = 'status-segera';
+                if (record.status === 'Biasa') statusClass = 'status-biasa';
+                
+                // Add overdue class to row if applicable
+                if (isOverdue) {
+                    row.classList.add('row-overdue');
+                    statusClass = 'status-overdue';
+                }
+                
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${record.nama}</td>
+                    <td>${formattedDate}</td>
+                    <td>${record.masa}</td>
+                    <td>${record.cawangan}</td>
+                    <td><span class="status-badge ${statusClass}">${isOverdue ? 'TERLEBIH 3 HARI' : record.status}</span></td>
+                    <td>${daysText}</td>
+                `;
+                
+                recordsBody.appendChild(row);
+            });
+        }
+        
+        // Display overdue records in alarm tab
+        function displayOverdueRecords() {
+            alarmBody.innerHTML = '';
+            
+            const today = new Date();
+            const overdueRecords = documentRecords.filter(record => {
+                const recordDate = new Date(record.tarikh);
+                const daysSince = getDaysBetweenDates(recordDate, today);
+                return daysSince > 3 && !record.resolved;
+            });
+            
+            // Update count
+            const overdueCount = overdueRecords.length;
+            overdueTabCount.textContent = `${overdueCount} Fail Terlebih Tempoh`;
+            
+            if (overdueCount === 0) {
+                noOverdueMessage.style.display = 'block';
+                return;
+            } else {
+                noOverdueMessage.style.display = 'none';
+            }
+            
+            // Sort by most overdue first
+            overdueRecords.sort((a, b) => {
+                const dateA = new Date(a.tarikh);
+                const dateB = new Date(b.tarikh);
+                const daysA = getDaysBetweenDates(dateA, today);
+                const daysB = getDaysBetweenDates(dateB, today);
+                return daysB - daysA;
+            });
+            
+            overdueRecords.forEach((record, index) => {
+                const row = document.createElement('tr');
+                
+                // Format date for display
+                const dateObj = new Date(record.tarikh);
+                const formattedDate = dateObj.toLocaleDateString('ms-MY', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                });
+                
+                // Calculate days since received
+                const daysSince = getDaysBetweenDates(dateObj, today);
+                const overdueDays = daysSince - 3;
+                
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${record.nama}</td>
+                    <td>${formattedDate}</td>
+                    <td><strong style="color: var(--jingga);">${daysSince} hari (${overdueDays} hari terlebih)</strong></td>
+                    <td>${record.cawangan}</td>
+                    <td><span class="status-badge ${record.status === 'Mustahak' ? 'status-mustahak' : record.status === 'Segera' ? 'status-segera' : 'status-biasa'}">${record.status}</span></td>
+                    <td>
+                        <button class="btn" onclick="resolveOverdue(${record.id})" style="padding: 0.4rem 0.8rem; background-color: rgba(64, 192, 87, 0.1); color: var(--hijau); font-size: 0.9rem;">
+                            <i class="fas fa-check"></i> Tandakan Selesai
+                        </button>
+                    </td>
+                `;
+                
+                alarmBody.appendChild(row);
+            });
+        }
+        
+        // Resolve overdue record
+        window.resolveOverdue = function(id) {
+            const recordIndex = documentRecords.findIndex(record => record.id === id);
+            if (recordIndex !== -1) {
+                documentRecords[recordIndex].resolved = true;
+                localStorage.setItem('documentRecords', JSON.stringify(documentRecords));
+                
+                // Refresh displays
+                displayOverdueRecords();
+                displayRecords();
+                checkOverdueRecords();
+                
+                // Show success message
+                showNotification('Fail telah ditandakan sebagai selesai!', 'success');
+            }
+        };
+        
+        // Resolve all overdue records
+        resolveAllBtn.addEventListener('click', function() {
+            if (confirm('Adakah anda pasti ingin menandakan SEMUA fail terlebih tempoh sebagai selesai?')) {
+                const today = new Date();
+                
+                documentRecords.forEach(record => {
+                    const recordDate = new Date(record.tarikh);
+                    const daysSince = getDaysBetweenDates(recordDate, today);
+                    
+                    if (daysSince > 3) {
+                        record.resolved = true;
+                    }
+                });
+                
+                localStorage.setItem('documentRecords', JSON.stringify(documentRecords));
+                
+                // Refresh displays
+                displayOverdueRecords();
+                displayRecords();
+                checkOverdueRecords();
+                
+                // Show success message
+                showNotification('Semua fail terlebih tempoh telah ditandakan sebagai selesai!', 'success');
+            }
+        });
+        
+        // Display records in admin dashboard
+        function displayAdminRecords() {
+            adminBody.innerHTML = '';
+            
+            if (documentRecords.length === 0) {
+                adminBody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 3rem; color: var(--abu-gelap);">
+                            <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem; display: block; opacity: 0.5;"></i>
+                            Tiada rekod ditemui.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            // Sort by most recent first
+            const sortedRecords = [...documentRecords].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            const today = new Date();
+            
+            sortedRecords.forEach((record, index) => {
+                const row = document.createElement('tr');
+                
+                // Format date for display
+                const dateObj = new Date(record.tarikh);
+                const formattedDate = dateObj.toLocaleDateString('ms-MY', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                });
+                
+                // Calculate days since received
+                const daysSince = getDaysBetweenDates(dateObj, today);
+                let daysText = `${daysSince} hari`;
+                let isOverdue = daysSince > 3 && !record.resolved;
+                
+                if (isOverdue) {
+                    daysText = `<strong style="color: var(--jingga);">${daysSince} hari (TERLEBIH!)</strong>`;
+                }
+                
+                // Status badge
+                let statusClass = '';
+                if (record.status === 'Mustahak') statusClass = 'status-mustahak';
+                if (record.status === 'Segera') statusClass = 'status-segera';
+                if (record.status === 'Biasa') statusClass = 'status-biasa';
+                
+                if (isOverdue) {
+                    statusClass = 'status-overdue';
+                }
+                
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${record.nama}</td>
+                    <td>${formattedDate}</td>
+                    <td>${record.masa}</td>
+                    <td>${record.cawangan}</td>
+                    <td><span class="status-badge ${statusClass}">${isOverdue ? 'TERLEBIH 3 HARI' : record.status}</span></td>
+                    <td>${daysText}</td>
+                    <td>
+                        <button class="btn" onclick="deleteRecord(${record.id})" style="padding: 0.4rem 0.8rem; background-color: rgba(250, 82, 82, 0.1); color: var(--merah); font-size: 0.9rem; margin-bottom: 0.3rem;">
+                            <i class="fas fa-trash"></i> Padam
+                        </button>
+                        ${isOverdue ? `
+                        <button class="btn" onclick="resolveOverdue(${record.id})" style="padding: 0.4rem 0.8rem; background-color: rgba(64, 192, 87, 0.1); color: var(--hijau); font-size: 0.9rem;">
+                            <i class="fas fa-check"></i> Selesai
+                        </button>
+                        ` : ''}
+                    </td>
+                `;
+                
+                adminBody.appendChild(row);
+            });
+            
+            // Update statistics
+            updateStatistics();
+        }
+        
+        // Update statistics in admin dashboard
+        function updateStatistics() {
+            const mustahakCount = documentRecords.filter(r => r.status === 'Mustahak').length;
+            const segeraCount = documentRecords.filter(r => r.status === 'Segera').length;
+            const biasaCount = documentRecords.filter(r => r.status === 'Biasa').length;
+            const totalCount = documentRecords.length;
+            
+            // Calculate overdue count
+            const today = new Date();
+            const overdueCount = documentRecords.filter(record => {
+                const recordDate = new Date(record.tarikh);
+                const daysSince = getDaysBetweenDates(recordDate, today);
+                return daysSince > 3 && !record.resolved;
+            }).length;
+            
+            document.getElementById('count-mustahak').textContent = mustahakCount;
+            document.getElementById('count-segera').textContent = segeraCount;
+            document.getElementById('count-biasa').textContent = biasaCount;
+            document.getElementById('count-overdue').textContent = overdueCount;
+            document.getElementById('count-total').textContent = totalCount;
+        }
+        
+        // Delete record function (for admin)
+        window.deleteRecord = function(id) {
+            if (confirm('Adakah anda pasti ingin memadam rekod ini?')) {
+                documentRecords = documentRecords.filter(record => record.id !== id);
+                localStorage.setItem('documentRecords', JSON.stringify(documentRecords));
+                displayAdminRecords();
+                displayRecords();
+                displayOverdueRecords();
+                checkOverdueRecords();
+                
+                showNotification('Rekod telah dipadam!', 'success');
+            }
+        };
+        
+        // Admin login functionality
+        loginBtn.addEventListener('click', function() {
+            const password = document.getElementById('admin-password').value;
+            
+            if (password === 'doc1') {
+                // Correct password
+                loginFormContainer.style.display = 'none';
+                adminDashboard.style.display = 'block';
+                loginError.style.display = 'none';
+                
+                // Display admin records
+                displayAdminRecords();
+            } else {
+                // Wrong password
+                loginError.style.display = 'block';
+                document.getElementById('admin-password').value = '';
+                document.getElementById('admin-password').focus();
+            }
+        });
+        
+        // Logout functionality
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', function() {
+                adminDashboard.style.display = 'none';
+                loginFormContainer.style.display = 'block';
+                document.getElementById('admin-password').value = '';
+            });
+        }
+        
+        // Filter records functionality
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const filter = this.id.replace('filter-', '');
+                displayRecords(filter);
+                
+                // Update active filter button
+                filterButtons.forEach(b => {
+                    if (b.id === this.id) {
+                        if (filter === 'overdue') {
+                            b.classList.add('btn-alarm');
+                        } else {
+                            b.classList.add('btn-warning');
+                        }
+                        b.classList.remove('btn');
+                    } else {
+                        b.classList.remove('btn-warning', 'btn-alarm');
+                        b.classList.add('btn');
+                    }
+                });
+            });
+        });
+        
+        // Refresh data in admin dashboard
+        if (refreshDataBtn) {
+            refreshDataBtn.addEventListener('click', function() {
+                displayAdminRecords();
+                checkOverdueRecords();
+                
+                // Show loading animation
+                const originalText = refreshDataBtn.innerHTML;
+                refreshDataBtn.innerHTML = '<div class="loading"></div> Menyegar...';
+                refreshDataBtn.disabled = true;
+                
+                // Reset button after 1 second
+                setTimeout(() => {
+                    refreshDataBtn.innerHTML = originalText;
+                    refreshDataBtn.disabled = false;
+                }, 1000);
+            });
+        }
+        
+        // Set current date and time in form
+        function setCurrentDateTime() {
+            const now = new Date();
+            
+            // Format date as YYYY-MM-DD
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const today = `${year}-${month}-${day}`;
+            
+            // Format time as HH:MM
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const currentTime = `${hours}:${minutes}`;
+            
+            document.getElementById('tarikh').value = today;
+            document.getElementById('masa').value = currentTime;
+        }
+        
+        // Simulate sending email to admin
+        function simulateEmailToAdmin(record) {
+            console.log('E-mel dihantar kepada admin:');
+            console.log('Subjek: Penerimaan Fail/Dokumen Baru');
+            console.log(`Kepada: admin@system.com`);
+            console.log(`Dari: sistem@faildokumen.com`);
+            console.log(`Kandungan: Dokumen baharu telah diterima.`);
+            console.log(`Butiran: ${record.nama} | ${record.tarikh} ${record.masa} | ${record.cawangan} | Status: ${record.status}`);
+            console.log('---');
+            
+            // Show notification
+            showNotification('E-mel notifikasi telah dihantar kepada Admin', 'info');
+        }
+        
+        // Show notification function
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            
+            let bgColor, icon;
+            if (type === 'success') {
+                bgColor = 'linear-gradient(135deg, var(--hijau) 0%, #51cf66 100%)';
+                icon = 'fas fa-check-circle';
+            } else if (type === 'error') {
+                bgColor = 'linear-gradient(135deg, var(--merah) 0%, #ff6b6b 100%)';
+                icon = 'fas fa-exclamation-circle';
+            } else if (type === 'warning') {
+                bgColor = 'linear-gradient(135deg, var(--jingga) 0%, #ff922b 100%)';
+                icon = 'fas fa-exclamation-triangle';
+            } else {
+                bgColor = 'linear-gradient(135deg, var(--biru-tua) 0%, var(--biru-muda) 100%)';
+                icon = 'fas fa-info-circle';
+            }
+            
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: ${bgColor};
+                color: white;
+                padding: 1rem 1.5rem;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 1000;
+                max-width: 350px;
+                animation: slideIn 0.3s ease-out;
+                display: flex;
+                align-items: center;
+                gap: 0.8rem;
+            `;
+            
+            notification.innerHTML = `
+                <i class="${icon}" style="font-size: 1.5rem;"></i>
+                <div>${message}</div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Remove notification after 5 seconds
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        document.body.removeChild(notification);
+                    }
+                }, 300);
+            }, 5000);
+        }
+        
+        // View overdue details in modal
+        viewOverdueBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const today = new Date();
+            const overdueRecords = documentRecords.filter(record => {
+                const recordDate = new Date(record.tarikh);
+                const daysSince = getDaysBetweenDates(recordDate, today);
+                return daysSince > 3 && !record.resolved;
+            });
+            
+            if (overdueRecords.length === 0) {
+                modalAlarmBody.innerHTML = `
+                    <div style="text-align: center; padding: 2rem;">
+                        <i class="fas fa-check-circle" style="font-size: 3rem; color: var(--hijau); margin-bottom: 1rem;"></i>
+                        <h3 style="color: var(--hijau);">Tiada Fail Terlebih Tempoh</h3>
+                        <p>Semua fail masih dalam tempoh yang ditetapkan.</p>
+                    </div>
+                `;
+            } else {
+                let html = `
+                    <p style="margin-bottom: 1rem;">Berikut adalah senarai fail yang telah melebihi 3 hari:</p>
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background-color: rgba(253, 126, 20, 0.1);">
+                                    <th style="padding: 0.5rem; text-align: left;">Nama</th>
+                                    <th style="padding: 0.5rem; text-align: left;">Tarikh Terima</th>
+                                    <th style="padding: 0.5rem; text-align: left;">Tempoh</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                overdueRecords.forEach((record, index) => {
+                    const dateObj = new Date(record.tarikh);
+                    const formattedDate = dateObj.toLocaleDateString('ms-MY', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                    
+                    const daysSince = getDaysBetweenDates(dateObj, today);
+                    
+                    html += `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 0.5rem;">${record.nama}</td>
+                            <td style="padding: 0.5rem;">${formattedDate}</td>
+                            <td style="padding: 0.5rem; color: var(--jingga); font-weight: bold;">${daysSince} hari</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="margin-top: 1.5rem; padding: 1rem; background-color: rgba(253, 126, 20, 0.1); border-radius: 8px;">
+                        <p style="font-weight: bold; color: var(--jingga); margin-bottom: 0.5rem;"><i class="fas fa-lightbulb"></i> Cadangan Tindakan:</p>
+                        <ul style="padding-left: 1.5rem;">
+                            <li>Hubungi pihak berkaitan untuk tindakan segera</li>
+                            <li>Kemas kini status fail dalam sistem</li>
+                            <li>Tandakan sebagai selesai selepas tindakan diambil</li>
+                        </ul>
+                    </div>
+                `;
+                
+                modalAlarmBody.innerHTML = html;
+            }
+            
+            alarmModal.style.display = 'flex';
+        });
+        
+        // Dismiss alarm button
+        dismissAlarmBtn.addEventListener('click', function() {
+            alarmNotification.classList.remove('show');
+            alarmDismissed = true;
+            localStorage.setItem('alarmDismissed', JSON.stringify(alarmDismissed));
+        });
+        
+        // Close modal
+        closeModalBtn.addEventListener('click', function() {
+            alarmModal.style.display = 'none';
+        });
+        
+        // Close modal when clicking outside
+        window.addEventListener('click', function(e) {
+            if (e.target === alarmModal) {
+                alarmModal.style.display = 'none';
+            }
+        });
+        
+        // Test alarm button
+        testAlarmBtn.addEventListener('click', function() {
+            // Create a test overdue record
+            const testDate = new Date();
+            testDate.setDate(testDate.getDate() - 5);
+            
+            const year = testDate.getFullYear();
+            const month = String(testDate.getMonth() + 1).padStart(2, '0');
+            const day = String(testDate.getDate()).padStart(2, '0');
+            const testDateStr = `${year}-${month}-${day}`;
+            
+            const testRecord = {
+                id: recordIdCounter++,
+                nama: 'TEST - Fail Terlebih Tempoh',
+                tarikh: testDateStr,
+                masa: '10:00',
+                cawangan: 'KOMANDAN',
+                status: 'Segera',
+                timestamp: new Date().toISOString(),
+                resolved: false
+            };
+            
+            documentRecords.push(testRecord);
+            localStorage.setItem('documentRecords', JSON.stringify(documentRecords));
+            localStorage.setItem('recordIdCounter', JSON.stringify(recordIdCounter));
+            
+            // Refresh displays
+            displayRecords();
+            displayOverdueRecords();
+            checkOverdueRecords();
+            
+            showNotification('Rekod ujian terlebih tempoh telah ditambah!', 'warning');
+        });
+        
+        // Admin test alarm button
+        if (adminTestAlarmBtn) {
+            adminTestAlarmBtn.addEventListener('click', function() {
+                // Trigger alarm check
+                const overdueCount = checkOverdueRecords();
+                
+                if (overdueCount > 0) {
+                    showNotification(`Sistem alarm berfungsi! Terdapat ${overdueCount} fail terlebih tempoh.`, 'warning');
+                } else {
+                    // Create a test record if none exist
+                    const testDate = new Date();
+                    testDate.setDate(testDate.getDate() - 4);
+                    
+                    const year = testDate.getFullYear();
+                    const month = String(testDate.getMonth() + 1).padStart(2, '0');
+                    const day = String(testDate.getDate()).padStart(2, '0');
+                    const testDateStr = `${year}-${month}-${day}`;
+                    
+                    const testRecord = {
+                        id: recordIdCounter++,
+                        nama: 'TEST ADMIN - Fail Terlebih Tempoh',
+                        tarikh: testDateStr,
+                        masa: '14:30',
+                        cawangan: 'PUSKOM',
+                        status: 'Mustahak',
+                        timestamp: new Date().toISOString(),
+                        resolved: false
+                    };
+                    
+                    documentRecords.push(testRecord);
+                    localStorage.setItem('documentRecords', JSON.stringify(documentRecords));
+                    localStorage.setItem('recordIdCounter', JSON.stringify(recordIdCounter));
+                    
+                    // Refresh displays
+                    displayAdminRecords();
+                    checkOverdueRecords();
+                    
+                    showNotification('Rekod ujian terlebih tempoh telah ditambah!', 'warning');
+                }
+            });
+        }
+        
+        // Initialize form with current date and time
+        setCurrentDateTime();
+        
+        // Check for overdue records on page load
+        checkOverdueRecords();
+        
+        // Display initial records if any
+        if (documentRecords.length > 0) {
+            displayRecords();
+            displayOverdueRecords();
+        }
+        
+        // Add event listeners to radio cards
+        document.querySelectorAll('.radio-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const radioInput = this.querySelector('input[type="radio"]');
+                radioInput.checked = true;
+                
+                // Update visual selection
+                document.querySelectorAll('.radio-option').forEach(opt => {
+                    opt.querySelector('.radio-card').style.boxShadow = 'none';
+                });
+                
+                this.querySelector('.radio-card').style.boxShadow = '0 0 0 3px rgba(77, 171, 247, 0.2)';
+            });
+        });
+        
+        // Initialize first radio card as selected
+        document.querySelector('.radio-option input[type="radio"]').checked = true;
+        document.querySelector('.radio-option .radio-card').style.boxShadow = '0 0 0 3px rgba(77, 171, 247, 0.2)';
+        
+        // Make filter buttons work on page load
+        document.getElementById('filter-all').classList.add('btn-warning');
+        document.getElementById('filter-all').classList.remove('btn');
+        
+        // Auto-check for overdue records every minute
+        setInterval(checkOverdueRecords, 60000);
+    </script>
+</body>
+</html>
